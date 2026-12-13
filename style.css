@@ -2,12 +2,10 @@
   --фон: #070b14;
   --фон-2: #0d1526;
   --стекло: rgba(255, 255, 255, 0.045);
-  --стекло-ярко: rgba(255, 255, 255, 0.08);
   --линия: rgba(255, 255, 255, 0.10);
   --текст: #edf0f7;
   --приглушённый: #8f9ab0;
   --золото: #ffd964;
-  --золото-глубокий: #d4a017;
   --золото-мягкое: rgba(255, 217, 100, 0.15);
   --бирюза: #4fd1c5;
   --зелёный: #48bb78;
@@ -34,7 +32,15 @@ body {
   overflow-x: hidden;
 }
 
-/* ===== Вступление: сцена с созвездиями и орбитами ===== */
+/* ===== Живой фон со созвездиями (весь сайт) ===== */
+.фон-сцена {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ===== Вступление ===== */
 .интро {
   position: fixed; inset: 0;
   height: 100dvh;
@@ -48,7 +54,6 @@ body {
 
 .небо { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* Аврора: два медленно живущих цветных пятна */
 .аврора {
   position: absolute; inset: -20%;
   background:
@@ -65,7 +70,6 @@ body {
   100% { transform: translate(-4%, 3%) rotate(-3deg) scale(0.96); }
 }
 
-/* Орбиты вокруг заголовка */
 .орбиты {
   position: absolute; z-index: 2;
   width: min(78vmin, 660px); height: min(78vmin, 660px);
@@ -221,7 +225,6 @@ body {
   pointer-events: none;
 }
 
-/* Белая вспышка при переходе */
 .вспышка {
   position: fixed; inset: 0; z-index: 130;
   background: radial-gradient(circle at var(--вспышка-x, 50%) var(--вспышка-y, 50%),
@@ -269,14 +272,15 @@ body {
   max-width: min(860px, 92%);
   margin: 0 auto;
   padding: clamp(28px, 5vw, 52px) clamp(14px, 3vw, 22px) 40px;
+  position: relative; z-index: 1;
 }
 
-/* Стеклянные карточки с градиентной рамкой */
+/* Стеклянные карточки: полупрозрачные — сквозь них видно созвездия */
 .раздел {
   position: relative;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)),
-    var(--фон-2);
+    rgba(13, 21, 38, 0.62);
   border: 1px solid var(--линия);
   border-radius: 24px;
   padding: clamp(26px, 4.5vw, 48px) clamp(18px, 4.5vw, 44px);
@@ -286,7 +290,6 @@ body {
   transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
-/* Свечение, следующее за курсором, внутри карточки */
 .раздел::before {
   content: "";
   position: absolute; inset: 0;
@@ -297,7 +300,6 @@ body {
   pointer-events: none;
 }
 .раздел:hover::before { opacity: 1; }
-/* Тонкая световая линия сверху */
 .раздел::after {
   content: "";
   position: absolute; top: 0; left: 12%; right: 12%;
@@ -364,7 +366,6 @@ h3 {
 .книга:nth-child(2) { animation-delay: 0.12s; }
 .книга:nth-child(3) { animation-delay: 0.24s; }
 @keyframes книга-встала { from { opacity: 0; transform: translateY(30px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
-/* Золотой ореол под книгой */
 .книга::after {
   content: "";
   position: absolute; left: 8%; right: 8%; bottom: -12px;
@@ -417,7 +418,7 @@ h3 {
   .книга .номер { font-size: 16px; }
 }
 
-/* ===== Страницы книг: светлая фактура на тёмной сцене ===== */
+/* ===== Страницы книг: пергамент на тёмной сцене ===== */
 .страница {
   position: fixed; inset: 0; z-index: 90;
   background: rgba(4, 6, 12, 0.94);
@@ -436,6 +437,7 @@ h3 {
 }
 
 .бумага {
+  position: relative; z-index: 1;
   max-width: 800px; margin: 0 auto;
   color: #2a2418;
   background:
@@ -447,10 +449,8 @@ h3 {
     0 34px 90px rgba(0, 0, 0, 0.7),
     inset 0 0 100px rgba(120, 90, 30, 0.12);
   padding: clamp(34px, 6vw, 60px) clamp(20px, 6vw, 60px) clamp(30px, 5vw, 48px);
-  position: relative;
   overflow: hidden;
 }
-/* Золотая кайма-рамка внутри страницы */
 .бумага::before {
   content: "";
   position: absolute; inset: 12px;
@@ -482,7 +482,6 @@ h3 {
   -webkit-text-fill-color: transparent;
   border-bottom: 1px solid rgba(180, 130, 40, 0.4);
 }
-/* Буквица: первая буква главы крупная и золотая */
 .бумага p:first-of-type::first-letter {
   font-family: var(--шрифт-заголовков);
   font-size: 3.2em;
@@ -527,7 +526,6 @@ h3 {
 .закрыть:hover { border-color: var(--золото); color: var(--золото); transform: rotate(90deg) scale(1.08); }
 .закрыть:active { transform: scale(0.9); }
 
-/* Кнопки на пергаменте */
 .следующая {
   display: block; margin: 18px auto 0;
   padding: 14px 36px;
@@ -742,12 +740,25 @@ h3 {
 .подвал { text-align: center; padding: 34px 20px calc(50px + env(safe-area-inset-bottom)); color: var(--приглушённый); font-size: 14px; }
 .зеркальная-строка { margin-top: 10px; transform: scaleY(-1); opacity: 0.5; }
 
+/* ===== Локальные сцены со созвездиями ===== */
+.сцена-полки, .сцена-книги {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+/* Контент полки — поверх своей канвы */
+#стеллаж > *:not(.сцена-полки) { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .сцена-полки, .сцена-книги { display: none; }
+}
+
 /* ===== Планшеты ===== */
 @media (min-width: 769px) and (max-width: 1199px) {
   .книга .заглавие { font-size: 15px; }
 }
 
-/* ===== Большие экраны и телевизоры ===== */
+/* ===== Большие экраны ===== */
 @media (min-width: 1600px) {
   .контент { max-width: 1020px; }
 }
@@ -804,7 +815,8 @@ h3 {
 
 /* ===== Печать ===== */
 @media print {
-  .интро, .шапка, .закрыть, .небо, .аврора, .орбиты, .интро-низ,
+  .интро, .шапка, .закрыть, .небо, .аврора, .орбиты, .интро-низ, .фон-сцена,
+  .сцена-полки, .сцена-книги,
   .следующая, .вернуться, .демо-кнопка, .полоса-прогресса { display: none !important; }
   body { background: #fff; color: #000; }
   .раздел { background: #fff; border: none; opacity: 1; transform: none; box-shadow: none; color: #000; }
@@ -819,4 +831,5 @@ h3 {
   * { animation: none !important; transition: none !important; }
   .раздел { opacity: 1; transform: none; }
   .буква { opacity: 1; }
+  .фон-сцена { display: none; }
 }

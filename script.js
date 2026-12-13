@@ -33,41 +33,35 @@ const интроЗаголовок = document.getElementById("интро-заг�
   интроЗаголовок.style.transform = "rotateY(" + х * 6 + "deg) rotateX(" + у * -4 + "deg)";
 });
 
-// Созвездия на канвасе: точки плывут и соединяются линиями
+// ===== Живые созвездия: вступление + фон всего сайта =====
 const небо = document.getElementById("небо");
 const перо = небо.getContext("2d");
-let точки = [];
+const фонСцена = document.getElementById("фон-сцена");
+const пероФон = фонСцена.getContext("2d");
 
-function подогнатьНебо() {
-  небо.width = интро.clientWidth;
-  небо.height = интро.clientHeight;
-  точки = [];
-  const количество = Math.min(90, Math.floor(небо.width * небо.height / 16000));
+function создатьТочки(канвас, плотность, максимум) {
+  const список = [];
+  const количество = Math.min(максимум, Math.floor(канвас.width * канвас.height / плотность));
   for (let i = 0; i < количество; i++) {
-    точки.push({
-      x: Math.random() * небо.width,
-      y: Math.random() * небо.height,
+    список.push({
+      x: Math.random() * канвас.width,
+      y: Math.random() * канвас.height,
       vx: (Math.random() - 0.5) * 0.35,
       vy: (Math.random() - 0.5) * 0.35,
       радиус: Math.random() * 1.8 + 0.6
     });
   }
+  return список;
 }
-подогнатьНебо();
-window.addEventListener("resize", подогнатьНебо);
 
-function рисоватьНебо() {
-  if (интро.classList.contains("скрыто")) return;
-  перо.clearRect(0, 0, небо.width, небо.height);
-
+function шагСозвездий(контекст, канвас, точки) {
   for (const точка of точки) {
     точка.x += точка.vx;
     точка.y += точка.vy;
-    if (точка.x < 0 || точка.x > небо.width) точка.vx *= -1;
-    if (точка.y < 0 || точка.y > небо.height) точка.vy *= -1;
+    if (точка.x < 0 || точка.x > канвас.width) точка.vx *= -1;
+    if (точка.y < 0 || точка.y > канвас.height) точка.vy *= -1;
   }
 
-  // Линии между близкими точками
   for (let i = 0; i < точки.length; i++) {
     for (let j = i + 1; j < точки.length; j++) {
       const dx = точки[i].x - точки[j].x;
@@ -75,28 +69,140 @@ function рисоватьНебо() {
       const длина = Math.sqrt(dx * dx + dy * dy);
       if (длина < 130) {
         const прозрачность = (1 - длина / 130) * 0.28;
-        перо.strokeStyle = "rgba(255, 217, 100, " + прозрачность + ")";
-        перо.lineWidth = 1;
-        перо.beginPath();
-        перо.moveTo(точки[i].x, точки[i].y);
-        перо.lineTo(точки[j].x, точки[j].y);
-        перо.stroke();
+        контекст.strokeStyle = "rgba(255, 217, 100, " + прозрачность + ")";
+        контекст.lineWidth = 1;
+        контекст.beginPath();
+        контекст.moveTo(точки[i].x, точки[i].y);
+        контекст.lineTo(точки[j].x, точки[j].y);
+        контекст.stroke();
       }
     }
   }
 
   for (const точка of точки) {
-    перо.beginPath();
-    перо.arc(точка.x, точка.y, точка.радиус, 0, Math.PI * 2);
-    перо.fillStyle = "rgba(255, 236, 180, 0.8)";
-    перо.fill();
+    контекст.beginPath();
+    контекст.arc(точка.x, точка.y, точка.радиус, 0, Math.PI * 2);
+    контекст.fillStyle = "rgba(255, 236, 180, 0.8)";
+    контекст.fill();
   }
+}
 
+// Небо вступления — рисует, только пока сцена видна
+let точкиИнтро = [];
+
+function подогнатьНебо() {
+  небо.width = интро.clientWidth;
+  небо.height = интро.clientHeight;
+  точкиИнтро = создатьТочки(небо, 16000, 90);
+}
+подогнатьНебо();
+window.addEventListener("resize", подогнатьНебо);
+
+function рисоватьНебо() {
+  if (!интро.classList.contains("скрыто")) {
+    перо.clearRect(0, 0, небо.width, небо.height);
+    шагСозвездий(перо, небо, точкиИнтро);
+  }
   requestAnimationFrame(рисоватьНебо);
 }
-рисоватьНебо();
 
-// Взрыв частиц при клике (двухцветный)
+// Фон всего сайта — оживает, когда вступление скрывается
+let точкиФона = [];
+let фонГотов = false;
+
+function подогнатьФон() {
+  фонСцена.width = window.innerWidth;
+  фонСцена.height = window.innerHeight;
+  точкиФона = создатьТочки(фонСцена, 22000, 110);
+}
+подогнатьФон();
+window.addEventListener("resize", подогнатьФон);
+
+function рисоватьФон() {
+  if (!интро.classList.contains("скрыто")) {
+    requestAnimationFrame(рисоватьФон);
+    return;
+  }
+  if (!фонГотов) {
+    фонГотов = true;
+    подогнатьФон();
+  }
+  пероФон.clearRect(0, 0, фонСцена.width, фонСцена.height);
+  шагСозвездий(пероФон, фонСцена, точкиФона);
+  requestAnimationFrame(рисоватьФон);
+}
+
+рисоватьНебо();
+рисоватьФон();
+
+// ===== Локальные созвездия: полка и открытые книги =====
+function создатьЛокальнуюСцену(канвас, плотность, максимум) {
+  const перо = канвас.getContext("2d");
+  const сцена = { канвас, перо, точки: [] };
+
+  function подогнать() {
+    const рамки = канвас.parentElement.getBoundingClientRect();
+    канвас.width = Math.max(1, Math.round(рамки.width));
+    канвас.height = Math.max(1, Math.round(рамки.height));
+    сцена.точки = создатьТочки(канвас, плотность, максимум);
+  }
+  подогнать();
+  сцена.подогнать = подогнать;
+  return сцена;
+}
+
+const локальныеСцены = [];
+
+// Сцена полки: активна, когда секция видна на экране
+const канвасПолки = document.getElementById("сцена-полки");
+if (канвасПолки) {
+  const сцена = создатьЛокальнуюСцену(канвасПолки, 14000, 60);
+  let полкаНаЭкране = false;
+  new IntersectionObserver((записи) => {
+    полкаНаЭкране = записи[0].isIntersecting;
+  }, { threshold: 0.05 }).observe(канвасПолки.parentElement);
+
+  локальныеСцены.push({
+    сцена,
+    активна: () => полкаНаЭкране && интро.classList.contains("скрыто")
+  });
+}
+
+// Сцена каждой книги: активна, пока книга открыта
+document.querySelectorAll(".страница").forEach((страница) => {
+  const канвас = страница.querySelector(".сцена-книги");
+  if (!канвас) return;
+  const сцена = создатьЛокальнуюСцену(канвас, 16000, 70);
+
+  локальныеСцены.push({
+    сцена,
+    активна: () => {
+      if (страница.hidden) return false;
+      // Канва может стать нулевой, пока страница была скрыта — подгоняем
+      const рамки = канвас.parentElement.getBoundingClientRect();
+      if (Math.abs(канвас.width - Math.round(рамки.width)) > 2) сцена.подогнать();
+      return true;
+    }
+  });
+});
+
+// При изменении размера окна пересчитываем все локальные сцены
+window.addEventListener("resize", () => {
+  локальныеСцены.forEach((запись) => запись.сцена.подогнать());
+});
+
+function рисоватьЛокально() {
+  for (const запись of локальныеСцены) {
+    if (!запись.активна()) continue;
+    const { канвас, перо, точки } = запись.сцена;
+    перо.clearRect(0, 0, канвас.width, канвас.height);
+    шагСозвездий(перо, канвас, точки);
+  }
+  requestAnimationFrame(рисоватьЛокально);
+}
+рисоватьЛокально();
+
+// Взрыв частиц при клике
 function взорватьЧастицы(x, y) {
   const цвета = ["#ffd964", "#4fd1c5", "#fff6d8"];
   for (let i = 0; i < 40; i++) {
